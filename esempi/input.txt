@@ -12,3 +12,6 @@ rottama-auto 50 7
 pianifica-percorso 20 30
 pianifica-percorso 20 50
 pianifica-percorso 50 30
+pianifica-percorso 50 20
+aggiungi-auto 50 30
+pianifica-percorso 50 20

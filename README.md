@@ -3,7 +3,7 @@
 Progetto della prova finale del corso di **Algoritmi e Principi dell'Informatica** al Politecnico di Milano,
 scritto in **C** senza librerie esterne (solo `stdio.h`, `string.h`, `stdlib.h`).
 
-## 🛣️ Il problema
+## Il problema
 
 Un'autostrada è descritta come una sequenza di **stazioni di servizio**, ognuna identificata dalla sua distanza
 dall'inizio dell'autostrada. In ogni stazione c'è un parco di **veicoli elettrici a noleggio**, ciascuno con una
@@ -13,7 +13,7 @@ massimo quanto la sua autonomia; arrivati, si cambia veicolo.
 Il programma legge da standard input una sequenza di comandi, aggiorna l'autostrada e, su richiesta, **pianifica il
 percorso con il minor numero di tappe** tra due stazioni, in entrambe le direzioni di marcia.
 
-## ⌨️ Comandi
+## Comandi
 
 | Comando | Effetto | Risposta |
 | :-- | :-- | :-- |
@@ -23,7 +23,7 @@ percorso con il minor numero di tappe** tra due stazioni, in entrambe le direzio
 | `rottama-auto d a` | rimuove un veicolo di autonomia `a` dalla stazione `d` | `rottamata` / `non rottamata` |
 | `pianifica-percorso s e` | cerca il percorso con meno tappe dalla stazione `s` alla stazione `e` | le distanze delle tappe in ordine di percorrenza, oppure `nessun percorso` |
 
-## 🧠 Scelte implementative
+## Scelte implementative
 
 - **Albero rosso-nero** (implementato a mano) che contiene le stazioni ordinate per distanza: inserimento,
   cancellazione con ribilanciamento, ricerca, minimo/massimo, successore e predecessore. Così le operazioni sulle
@@ -38,7 +38,7 @@ percorso con il minor numero di tappe** tra due stazioni, in entrambe le direzio
   si assegnano dei **livelli** (numero di tappe dalla partenza, in stile visita in ampiezza) e infine si ricostruisce
   il percorso livello per livello.
 
-## ▶️ Compilazione ed esecuzione
+## Compilazione ed esecuzione
 
 Serve solo `gcc` (o un altro compilatore C) e, facoltativamente, `make`.
 
@@ -51,11 +51,11 @@ make test         # confronta l'uscita con esempi/output.txt
 Senza `make`:
 
 ```bash
-gcc -Wall -std=gnu11 -O2 -o main "Sources/Progetto di Algoritmi e Strutture dati 2022-2023.c" -lm
+gcc -Wall -Werror -std=gnu11 -O2 -o main "Sources/Progetto di Algoritmi e Strutture dati 2022-2023.c" -lm
 ./main < esempi/input.txt
 ```
 
-## 📄 Esempio
+## Esempio
 
 Ingresso ([`esempi/input.txt`](esempi/input.txt)) e uscita ([`esempi/output.txt`](esempi/output.txt)), riga per riga:
 
@@ -75,8 +75,11 @@ Ingresso ([`esempi/input.txt`](esempi/input.txt)) e uscita ([`esempi/output.txt`
 | `pianifica-percorso 20 30` | `20 30` |
 | `pianifica-percorso 20 50` | `20 30 50` |
 | `pianifica-percorso 50 30` | `50 30` |
+| `pianifica-percorso 50 20` | `50 30 20` |
+| `aggiungi-auto 50 30` | `aggiunta` |
+| `pianifica-percorso 50 20` | `50 20` |
 
-## 📁 Struttura
+## Struttura
 
 ```
 Sources/
@@ -88,6 +91,6 @@ Makefile                                               compilazione, esecuzione 
 LICENSE                                                licenza MIT
 ```
 
-## 📜 Licenza
+## Licenza
 
 Distribuito con licenza [MIT](LICENSE).

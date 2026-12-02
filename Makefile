@@ -1,6 +1,6 @@
 # Compilazione, esecuzione e test della prova finale di API
 SRC    := Sources/Progetto di Algoritmi e Strutture dati 2022-2023.c
-CFLAGS := -Wall -std=gnu11 -O2
+CFLAGS := -Wall -Werror -std=gnu11 -O2
 
 .PHONY: all run test clean
 

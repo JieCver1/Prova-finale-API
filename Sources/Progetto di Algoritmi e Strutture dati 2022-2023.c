@@ -5,7 +5,9 @@ char Op[20];
 int point,num_aut,out;
 int i=0,startpoint,endpoint,t,k,newend=0;
 int mac_temp[513];
-int percorso[50];
+// FIX: il percorso puo' avere tante tappe quante sono le stazioni: l'array cresce con loro
+int *percorso = NULL;
+int n_stazioni = 0, cap_percorso = 0;
 int max = -1;
 
 struct stat {
@@ -178,89 +180,77 @@ void add_station(station *head,station new)
 }
 
 void transplant(station* T,station u,station v){
-    if(v!=NULL) {
-        if (u->father == NULL)
-            *T = v;
-        else {
-            if (u->father != NULL) {
-                if (u == u->father->left) {
-                    u->father->left = v;
-                } else {
-                    u->father->right = v;
-                }
-            }
+    // FIX: il collegamento va aggiornato anche quando v e' NULL (u senza figli),
+    // altrimenti il padre continua a puntare a un nodo che viene liberato
+    if (u->father == NULL)
+        *T = v;
+    else {
+        if (u == u->father->left) {
+            u->father->left = v;
+        } else {
+            u->father->right = v;
         }
-        if (v != NULL && u != NULL)
-            v->father = u->father;
     }
+    if (v != NULL && u != NULL)
+        v->father = u->father;
 }
+
+// FIX: un figlio NULL conta come nero (e' una foglia dell'albero rosso-nero)
+#define NERO(n) ((n) == NULL || (n)->color == 'B')
 
 void delete_fixup(station *T,station x){
     station y = NULL;
     if((x!=NULL)) {
         while ((x != *T) && x->color == 'B') {
-            if (x == x->father->left&&x->father!=NULL) {
-                if(x->father!=NULL) {
+            if (x == x->father->left) {
+                y = x->father->right;
+                if (y != NULL && y->color == 'R') {
+                    y->color = 'B';
+                    x->father->color = 'R';
+                    left_rotate(T, x->father);
                     y = x->father->right;
-                    if (y != NULL) {
-                        if (y->color == 'R') {
-                            y->color = 'B';
-                            x->father->color = 'R';
-                            left_rotate(T, x->father);
-                            y = x->father->right;
-                        }
-                       if( y->left!=NULL&&y->right!=NULL&&x->father!=NULL){
-                        if ((y->left->color == 'B') && (y->right->color == 'B')) {
-                            y->color = 'R';
-                            x = x->father;
-                        } else {
-                            if (y->right->color == 'B') {
-                                y->left->color = 'B';
-                                y->color = 'R';
-                                right_rotate(T, y);
-                                y = x->father->right;
-                            }
-                            y->color = x->father->color;
-                            x->father->color = 'B';
-                            y->right->color = 'B';
-                            left_rotate(T, x->father);
-                            x = *T;
-                        }
+                }
+                // FIX: prima, con figli NULL, nessun caso veniva eseguito e x non cambiava (ciclo infinito)
+                if (y == NULL || (NERO(y->left) && NERO(y->right))) {
+                    if (y != NULL) y->color = 'R';
+                    x = x->father;
+                } else {
+                    if (NERO(y->right)) {
+                        y->left->color = 'B';
+                        y->color = 'R';
+                        right_rotate(T, y);
+                        y = x->father->right;
                     }
+                    y->color = x->father->color;
+                    x->father->color = 'B';
+                    if (y->right != NULL) y->right->color = 'B';
+                    left_rotate(T, x->father);
+                    x = *T;
                 }
-                }
-            } else if (x == x->father->right&&x->father!=NULL) {
-                if(x!=NULL) {
-                    if(x->father!=NULL) {
+            } else {
+                y = x->father->left;
+                if (y != NULL && y->color == 'R') {
+                    y->color = 'B';
+                    x->father->color = 'R';
+                    right_rotate(T, x->father);
                     y = x->father->left;
-                    if (y->color == 'R') {
-                        y->color = 'B';
-                        x->father->color = 'R';
-                        right_rotate(T, x->father);
+                }
+                if (y == NULL || (NERO(y->right) && NERO(y->left))) {
+                    if (y != NULL) y->color = 'R';
+                    x = x->father;
+                } else {
+                    if (NERO(y->left)) {
+                        y->right->color = 'B';
+                        y->color = 'R';
+                        left_rotate(T, y);
                         y = x->father->left;
                     }
-                    if( y->left!=NULL&&y->right!=NULL&&x->father!=NULL){
-                    if ((y->right->color == 'B') && (y->left->color == 'B')) {
-                        y->color = 'R';
-                        x = x->father;
-                    } else {
-                        if (y->left->color == 'B') {
-                            y->right->color = 'B';
-                            y->color = 'R';
-                            left_rotate(T, y);
-                            y = x->father->left;
-                        }
-                        if(x->father!=NULL) {
-                            y->color = x->father->color;
-                            x->father->color = 'B';
-                            y->left->color = 'B';
-                            right_rotate(T, x->father);
-                            x = *T;
-                        }
-                    }
+                    y->color = x->father->color;
+                    x->father->color = 'B';
+                    if (y->left != NULL) y->left->color = 'B';
+                    right_rotate(T, x->father);
+                    x = *T;
                 }
-            }
-        }
             }
         }
         x->color='B';
@@ -286,7 +276,9 @@ void delete(station*head,station node){
         temp=MIN(node->right);
         or_color=temp->color;
         x=temp->right;
-        if(temp->father!=NULL&&temp->father!=node,temp->right!=NULL){
+        // FIX: la virgola ignorava il primo controllo; il successore va staccato
+        // ogni volta che non e' figlio diretto del nodo da cancellare
+        if(temp->father!=NULL&&temp->father!=node){
             transplant(head,temp,temp->right);
             temp->right=node->right;
             temp->right->father=temp;
@@ -335,7 +327,8 @@ int cancel_car(station node,int car) {
     while ((j<=temp->tail) && (temp->mac[j] != car)) {
         j++;
     }
-    if (temp->mac[j] == car) {
+    // FIX: senza j<=tail si leggeva la cella dopo l'ultima auto e si poteva "rottamare" un'auto inesistente
+    if (j <= temp->tail && temp->mac[j] == car) {
         temp->mac[j] = temp->mac[temp->tail];
         temp->tail=temp->tail-1;
         if(car==temp->super){
@@ -554,6 +547,11 @@ int main() {
                             new_station->color='R';
                         }
                         add_station(&top, new_station);
+                        n_stazioni++;
+                        if (n_stazioni + 2 > cap_percorso) {
+                            cap_percorso = 2 * n_stazioni + 2;
+                            percorso = realloc(percorso, cap_percorso * sizeof(int));
+                        }
                     }
                     printf("aggiunta\n");
                 } else {
@@ -569,6 +567,7 @@ int main() {
                     printf("non demolita\n");
                 } else {
                     delete(&top,cancel);
+                    n_stazioni--;
                     printf("demolita\n");
                 }
             }
